@@ -7,6 +7,7 @@ import net.dv8tion.jda.api.utils.MarkdownSanitizer;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class ReportFormatter {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd MMM", Locale.ENGLISH);
@@ -119,6 +120,30 @@ public class ReportFormatter {
         return List.copyOf(result);
     }
 
+    public MessageEmbed strongSignal(StrongSignals signal) {
+        EmbedBuilder embed = base("Signal Added Successfully", "The GPS signal has been recorded and is being analyzed.")
+                .setColor(0x57F287) // Зеленый цвет успеха
+                .addField("🆔 Signal ID", "`" + signal.getId() + "`", true)
+                .addField("📍 Coordinates", "```text\n" + safe(signal.getGpsCoordinates()) + "\n```", false);
+
+        if (signal.getPlayers() != null && !signal.getPlayers().isEmpty()) {
+            String playersList = signal.getPlayers().stream()
+                    .map(this::safe)
+                    .map(p -> "• " + p)
+                    .collect(Collectors.joining("\n"));
+
+            // Если игроков много, обрезаем, чтобы не превысить лимит Discord
+            if (playersList.length() > 1000) {
+                playersList = playersList.substring(0, 990) + "\n...and more";
+            }
+            embed.addField("👥 Associated Players (" + signal.getPlayers().size() + ")", playersList, false);
+        } else {
+            embed.addField("👥 Associated Players", "None detected yet", true);
+        }
+
+        return embed.build();
+    }
+
     public MessageEmbed watchRemoved() {
         return base("Tracking disabled", "🔕 Subscription cancelled. A message that is already being sent may still arrive.")
                 .setColor(0x95A5A6).build();
@@ -210,7 +235,7 @@ public class ReportFormatter {
         return List.copyOf(result);
     }
 
-    private static String safe(String value) {
+    private String safe(String value) {
         return MarkdownSanitizer.escape(value.replace('\n', ' ').replace('\r', ' '));
     }
 

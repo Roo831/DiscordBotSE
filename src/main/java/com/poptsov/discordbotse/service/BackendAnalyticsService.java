@@ -20,6 +20,10 @@ public class BackendAnalyticsService {
                 .requestFactory(factory).defaultHeader("X-API-KEY", apiKey).build();
     }
 
+    public StrongSignals addSignal(String signalGPS) {
+        return restClient.post().uri("/api/v1/strong-signals").contentType(MediaType.TEXT_PLAIN).body(signalGPS).retrieve().body(StrongSignals.class);
+    }
+
     public NicknameReport getNicknames(int days) {
         return restClient.get().uri(builder -> builder.path("/nicknames").queryParam("days", days).build())
                 .accept(MediaType.APPLICATION_JSON).retrieve().body(NicknameReport.class);
