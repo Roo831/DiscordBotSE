@@ -1,5 +1,6 @@
 package com.poptsov.discordbotse.config;
 
+import com.poptsov.discordbotse.model.StrongSignals;
 import com.poptsov.discordbotse.presentation.ReportFormatter;
 import com.poptsov.discordbotse.service.BackendAnalyticsService;
 import com.poptsov.discordbotse.service.DeliveryReceipts;
@@ -79,7 +80,9 @@ public class DiscordBot extends ListenerAdapter {
                 Commands.slash(prefixSlashCommand + "_unwatch", "🔕 Unsubscribe from the player")
                         .addOption(OptionType.STRING, "subscription_id", "Subscription number from watchlist", true),
                 Commands.slash(prefixSlashCommand + "_similar", "👥 Find players with similar activity")
-                        .addOptions(nicknameOption(), daysOption("Period in days (default: 7)"))
+                        .addOptions(nicknameOption(), daysOption("Period in days (default: 7)")),
+                Commands.slash(prefixSlashCommand + "_add_signal", "📡 Add a new GPS signal to the database")
+                        .addOption(OptionType.STRING, "gps", "GPS coordinates (e.g., X:100 Y:200 Z:300)", true)
         ).queue(null, error -> log.error("[{}] Command registration failed", serverName, error));
     }
 
@@ -114,6 +117,13 @@ public class DiscordBot extends ListenerAdapter {
                     if (option == null || option.getAsString().isBlank()) throw new IllegalArgumentException("Specify the subscription number from the watchlist.");
                     backendAnalyticsService.unwatch(option.getAsString(), event.getUser().getId(), event.getChannel().getId());
                     yield List.of(formatter.watchRemoved());
+                }
+                case "add_signal" -> {
+                    String gps = event.getOption("gps").getAsString().trim();
+                    if (gps.isBlank()) throw new IllegalArgumentException("GPS coordinates cannot be empty.");
+
+                    StrongSignals savedSignal = backendAnalyticsService.addSignal(gps);
+                    yield List.of(formatter.strongSignal(savedSignal));
                 }
                 default -> throw new IllegalArgumentException("This command is no longer available.");
             };
