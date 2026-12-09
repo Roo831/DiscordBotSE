@@ -5,6 +5,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.core.ParameterizedTypeReference;
+import java.net.URI;
 
 import java.util.List;
 import java.time.Instant;
@@ -12,7 +13,13 @@ import java.time.Instant;
 public class BackendAnalyticsService {
     private final RestClient restClient;
 
+    private final String serverOrigin;
+
     public BackendAnalyticsService(String baseUrl, String apiKey, String httpDomain) {
+        URI parsedUrl = URI.create(baseUrl);
+
+        this.serverOrigin = parsedUrl.getScheme()
+                + "://" + parsedUrl.getRawAuthority();
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(5000);
         factory.setReadTimeout(10000);
@@ -21,7 +28,12 @@ public class BackendAnalyticsService {
     }
 
     public StrongSignals addSignal(String signalGPS) {
-        return restClient.post().uri("/api/v1/strong-signals").contentType(MediaType.TEXT_PLAIN).body(signalGPS).retrieve().body(StrongSignals.class);
+        return restClient.post()
+                .uri(serverOrigin + "/api/v1/strong-signals")
+                .contentType(MediaType.TEXT_PLAIN)
+                .body(signalGPS)
+                .retrieve()
+                .body(StrongSignals.class);
     }
 
     public NicknameReport getNicknames(int days) {
